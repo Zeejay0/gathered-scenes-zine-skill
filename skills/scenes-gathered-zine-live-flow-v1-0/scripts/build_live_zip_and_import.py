@@ -64,18 +64,24 @@ def find_importer(explicit: Path | None) -> Path:
         Path(__file__).resolve().parent.parent / "assets/实况照片导入器.app",
     ])
 
+    for candidate in candidates:
+        resolved = candidate.resolve()
+        if resolved.is_dir() and (resolved / "Contents/MacOS/LivePhotoImporter").is_file():
+            return resolved
+
     spotlight = subprocess.run(
         ["/usr/bin/mdfind", f"kMDItemCFBundleIdentifier == '{IMPORTER_BUNDLE_ID}'"],
         check=False,
         capture_output=True,
         text=True,
     )
-    candidates.extend(Path(line) for line in spotlight.stdout.splitlines() if line.strip().endswith(".app"))
-
-    for candidate in candidates:
-        resolved = candidate.resolve()
+    for line in spotlight.stdout.splitlines():
+        if not line.strip().endswith(".app"):
+            continue
+        resolved = Path(line).resolve()
         if resolved.is_dir() and (resolved / "Contents/MacOS/LivePhotoImporter").is_file():
             return resolved
+
     raise FileNotFoundError(
         "未找到“实况照片导入器.app”。请确认 Skill 内置 assets 完整，"
         "或用 --importer-app / LIVE_PHOTO_IMPORTER_APP 指定路径。"
